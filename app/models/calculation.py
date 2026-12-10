@@ -11,17 +11,20 @@ It demonstrates several advanced patterns:
 4. Single Responsibility Principle - Each calculation type does one thing
 
 These models are designed for a calculator application that supports
-basic mathematical operations: addition, subtraction, multiplication, and division.
+basic mathematical operations (addition, subtraction, multiplication, division)
+and two advanced ones (power and modulus).
 """
 
 from datetime import datetime
 import uuid
+from functools import reduce
 from typing import List
 from sqlalchemy import Column, String, DateTime, ForeignKey, JSON, Float
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, declared_attr
 from sqlalchemy.ext.declarative import declared_attr
 from app.database import Base
+from app.operations import add, subtract, multiply, divide, power, modulus
 
 class AbstractCalculation:
     """
@@ -173,31 +176,34 @@ class AbstractCalculation:
         Raises:
             ValueError: If the calculation_type is not supported
         """
-        calculation_classes = {
-            'addition': Addition,
-            'subtraction': Subtraction,
-            'multiplication': Multiplication,
-            'division': Division,
-        }
-        calculation_class = calculation_classes.get(calculation_type.lower())
+        calculation_class = CALCULATION_TYPES.get(calculation_type.lower())
         if not calculation_class:
             raise ValueError(f"Unsupported calculation type: {calculation_type}")
         return calculation_class(user_id=user_id, inputs=inputs)
 
     def get_result(self) -> float:
         """
-        Method to compute calculation result.
-        
-        This is an abstract method that must be implemented by subclasses.
-        It defines the interface that all calculation types must implement.
-        
-        Returns:
-            float: The result of the calculation
-            
+        Validate the inputs, then compute the result.
+
+        Template Method: the checks every calculation needs live here once;
+        subclasses only say *which operation* to apply (see `operation` below).
+
         Raises:
-            NotImplementedError: If not implemented by a subclass
+            ValueError: If inputs are not a list or have fewer than 2 numbers
+            NotImplementedError: If a subclass defines no operation
         """
-        raise NotImplementedError
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) < 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        if self.operation is None:
+            raise NotImplementedError
+        # Apply the operation left to right: [a, b, c] -> operation(operation(a, b), c)
+        return reduce(self.operation, self.inputs)
+
+    # The two-number function a subclass applies (from app.operations).
+    # staticmethod() stops Python from passing `self` to it.
+    operation = None
 
     def __repr__(self):
         """
@@ -216,7 +222,7 @@ class Calculation(Base, AbstractCalculation):
     1. Specifying which column to use for type discrimination (polymorphic_on)
     2. Defining the identity value for the base class (polymorphic_identity)
     
-    The concrete calculation subclasses (Addition, Subtraction, etc.) will
+    The concrete calculation subclasses (Addition, Subtraction, Power, etc.) will
     inherit from this class and specify their own polymorphic identities.
     """
     __mapper_args__ = {
@@ -227,130 +233,66 @@ class Calculation(Base, AbstractCalculation):
 
 class Addition(Calculation):
     """
-    Addition calculation subclass.
-    
-    Implements addition of multiple numbers.
-    Examples:
-        [1, 2, 3] -> 1 + 2 + 3 = 6
-        [10, -5] -> 10 + (-5) = 5
+    Addition: [1, 2, 3] -> 1 + 2 + 3 = 6
     """
     __mapper_args__ = {"polymorphic_identity": "addition"}
+    operation = staticmethod(add)
 
-    def get_result(self) -> float:
-        """
-        Calculate the sum of all input values.
-        
-        Validates inputs and returns the sum using Python's built-in sum() function.
-        
-        Returns:
-            float: The sum of all input values
-            
-        Raises:
-            ValueError: If inputs are not a list or if fewer than 2 numbers provided
-        """
-        if not isinstance(self.inputs, list):
-            raise ValueError("Inputs must be a list of numbers.")
-        if len(self.inputs) < 2:
-            raise ValueError("Inputs must be a list with at least two numbers.")
-        return sum(self.inputs)
 
 class Subtraction(Calculation):
     """
-    Subtraction calculation subclass.
-    
-    Implements sequential subtraction starting from the first number.
-    Examples:
-        [10, 3, 2] -> 10 - 3 - 2 = 5
-        [100, 50, 25] -> 100 - 50 - 25 = 25
+    Sequential subtraction: [10, 3, 2] -> 10 - 3 - 2 = 5
     """
     __mapper_args__ = {"polymorphic_identity": "subtraction"}
+    operation = staticmethod(subtract)
 
-    def get_result(self) -> float:
-        """
-        Calculate the result of subtracting subsequent values from the first value.
-        
-        Takes the first number and subtracts all remaining numbers sequentially.
-        
-        Returns:
-            float: The result of the subtraction sequence
-            
-        Raises:
-            ValueError: If inputs are not a list or if fewer than 2 numbers provided
-        """
-        if not isinstance(self.inputs, list):
-            raise ValueError("Inputs must be a list of numbers.")
-        if len(self.inputs) < 2:
-            raise ValueError("Inputs must be a list with at least two numbers.")
-        result = self.inputs[0]
-        for value in self.inputs[1:]:
-            result -= value
-        return result
 
 class Multiplication(Calculation):
     """
-    Multiplication calculation subclass.
-    
-    Implements multiplication of multiple numbers.
-    Examples:
-        [2, 3, 4] -> 2 * 3 * 4 = 24
-        [10, 0.5] -> 10 * 0.5 = 5
+    Multiplication: [2, 3, 4] -> 2 * 3 * 4 = 24
     """
     __mapper_args__ = {"polymorphic_identity": "multiplication"}
+    operation = staticmethod(multiply)
 
-    def get_result(self) -> float:
-        """
-        Calculate the product of all input values.
-        
-        Returns:
-            float: The product of all input values
-            
-        Raises:
-            ValueError: If inputs are not a list or if fewer than 2 numbers provided
-        """
-        if not isinstance(self.inputs, list):
-            raise ValueError("Inputs must be a list of numbers.")
-        if len(self.inputs) < 2:
-            raise ValueError("Inputs must be a list with at least two numbers.")
-        result = 1
-        for value in self.inputs:
-            result *= value
-        return result
 
 class Division(Calculation):
     """
-    Division calculation subclass.
-    
-    Implements sequential division starting from the first number.
-    Examples:
-        [10, 2, 5] -> 10 / 2 / 5 = 1
-        [100, 4, 5] -> 100 / 4 / 5 = 5
-        
-    Special case handling:
-        - Division by zero raises a ValueError
+    Sequential division: [10, 2, 5] -> 10 / 2 / 5 = 1
+    Division by zero raises ValueError (checked in operations.divide).
     """
     __mapper_args__ = {"polymorphic_identity": "division"}
+    operation = staticmethod(divide)
 
-    def get_result(self) -> float:
-        """
-        Calculate the result of dividing the first value by all subsequent values.
-        
-        Takes the first number and divides by all remaining numbers sequentially.
-        Includes validation to prevent division by zero.
-        
-        Returns:
-            float: The result of the division sequence
-            
-        Raises:
-            ValueError: If inputs are not a list, if fewer than 2 numbers provided,
-                        or if attempting to divide by zero
-        """
-        if not isinstance(self.inputs, list):
-            raise ValueError("Inputs must be a list of numbers.")
-        if len(self.inputs) < 2:
-            raise ValueError("Inputs must be a list with at least two numbers.")
-        result = self.inputs[0]
-        for value in self.inputs[1:]:
-            if value == 0:
-                raise ValueError("Cannot divide by zero.")
-            result /= value
-        return result
+
+class Power(Calculation):
+    """
+    Exponentiation, left to right: 
+    Examples:
+    [2, 3]    -> 2 ^ 3 = 8
+    [2, 3, 2] -> (2 ^ 3) ^ 2 = 64
+    Edge cases (zero base, huge or fractional exponents) live in operations.power.
+    """
+    __mapper_args__ = {"polymorphic_identity": "power"}
+    operation = staticmethod(power)
+
+
+class Modulus(Calculation):
+    """
+    Remainder, left to right:     
+    Examples:
+        [10, 3]    -> 10 % 3 = 1
+        [17, 5, 3] -> (17 % 5) % 3 = 2
+    """
+    __mapper_args__ = {"polymorphic_identity": "modulus"}
+    operation = staticmethod(modulus)
+
+
+# Lists the supported types in one place for easy validation and factory creation.
+CALCULATION_TYPES = {
+    "addition": Addition,
+    "subtraction": Subtraction,
+    "multiplication": Multiplication,
+    "division": Division,
+    "power": Power,
+    "modulus": Modulus,
+}
