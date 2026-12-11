@@ -309,6 +309,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         break;
       default:
         return 'Unknown operation';
+      case 'power':
+        result = inputs.reduce((a, b, i) => i === 0 ? a : Math.pow(a, b), inputs[0]);
+        if (!Number.isFinite(result)) {
+          return 'Result is not a valid number';
+        }
+        break;
+      case 'modulus':
+        if (inputs.some((value, index) => index > 0 && value === 0)) {
+          return 'Cannot take modulus by zero';
+        }
+        // ((a % b) + b) % b gives the same sign rule as Python's %
+        result = inputs.reduce((a, b, i) => i === 0 ? a : ((a % b) + b) % b, inputs[0]);
+        break;
     }
     
     // Format the result nicely
@@ -345,6 +358,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         break;
       default:
         operator = '?';
+      case 'power':
+        operator = '^';
+        break;
+      case 'modulus':
+        operator = 'mod';
+        break;
     }
     
     // Update preview section
@@ -482,6 +501,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Check for division by zero
     if (calcTypeInput.value === 'division' && newInputs.some((value, index) => index > 0 && value === 0)) {
       showError('Division by zero is not allowed.');
+      return;
+    }
+
+    // Check for modulus by zero
+    if (calcTypeInput.value === 'modulus' && newInputs.some((value, index) => index > 0 && value === 0)) {
+      showError('Modulus by zero is not allowed.');
       return;
     }
 

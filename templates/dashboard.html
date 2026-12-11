@@ -54,6 +54,8 @@
           <option value="subtraction">Subtraction</option>
           <option value="multiplication">Multiplication</option>
           <option value="division">Division</option>
+          <option value="power">Power</option>
+          <option value="modulus">Modulus</option>
         </select>
       </div>
       <!-- Inputs -->
@@ -186,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   // Operations the API accepts
-  const VALID_TYPES = ['addition', 'subtraction', 'multiplication', 'division'];
+  const VALID_TYPES = ['addition', 'subtraction', 'multiplication', 'division', 'power', 'modulus'];
 
   // Strictly parse "1, 2.5, -3" into numbers. Unlike parseFloat, this rejects entries such
   // as "5abc" or "abc" instead of silently dropping/truncating them.
@@ -436,7 +438,10 @@ document.addEventListener('DOMContentLoaded', function() {
       validationError = 'Please choose a valid operation type';
     } else if (calcTypeValue === 'division' && inputs.slice(1).some(n => n === 0)) {
       validationError = 'Division by zero is not allowed';
-    }
+    } else if (calcTypeValue === 'modulus' && inputs.slice(1).some(n => n === 0)) {
+      validationError = 'Modulus by zero is not allowed';
+    } 
+
 
     if (validationError) {
       showError(validationError);
