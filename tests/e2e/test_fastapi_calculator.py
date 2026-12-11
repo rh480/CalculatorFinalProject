@@ -231,6 +231,65 @@ def test_create_calculation_division(base_url: str):
     # Expected result: 100 / 2 / 5 = 10
     assert "result" in data and data["result"] == 10, f"Expected result 10, got {data.get('result')}"
 
+def test_create_calculation_power(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "Exponent",
+        "email": f"calc.pow{uuid4()}@example.com",
+        "username": f"calc_unsupp_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+    access_token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "power",
+        "inputs": [2, 3, 2],
+        "user_id": "ignored"
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    assert response.status_code == 201, f"Power calculation creation failed: {response.text}"
+    data = response.json()
+    # Expected result (left to right): (2 ^ 3) ^ 2 = 64
+    assert "result" in data and data["result"] == 64, f"Expected result 64, got {data.get('result')}"
+
+def test_create_calculation_modulus(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "Remainder",
+        "email": f"calc.mod{uuid4()}@example.com",
+        "username": f"calc_mod_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+    access_token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "modulus",
+        "inputs": [17, 5, 3],
+        "user_id": "ignored"
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    assert response.status_code == 201, f"Modulus calculation creation failed: {response.text}"
+    data = response.json()
+    # Expected result (left to right): (17 % 5) % 3 = 2
+    assert "result" in data and data["result"] == 2, f"Expected result 2, got {data.get('result')}"
+
+def test_create_calculation_modulus_by_zero(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "ZeroMod",
+        "email": f"calc.modzero{uuid4()}@example.com",
+        "username": f"calc_modzero_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+
 def test_list_get_update_delete_calculation(base_url: str):
     user_data = {
         "first_name": "Calc",
@@ -289,6 +348,106 @@ def test_list_get_update_delete_calculation(base_url: str):
     get_response_after_delete = requests.get(get_url, headers=headers)
     assert get_response_after_delete.status_code == 404, "Expected 404 after deletion"
 
+def test_create_calculation_modulus_by_zero(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "ZeroMod",
+        "email": f"calc.modzero{uuid4()}@example.com",
+        "username": f"calc_modzero_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+    access_token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "modulus",
+        "inputs": [10, 0],
+        "user_id": "ignored"
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    # The Pydantic schema rejects a zero divisor before the model runs (validation error)
+    assert response.status_code == 422, f"Expected 422 but got {response.status_code}. Response: {response.text}"
+
+def test_create_calculation_power_exponent_too_large(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "BigExponent",
+        "email": f"calc.bigpow{uuid4()}@example.com",
+        "username": f"calc_bigpow_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+    access_token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "power",
+        "inputs": [2, 5000],
+        "user_id": "ignored"
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    # The model raises ValueError (exponent over the limit) and the route returns 400
+    assert response.status_code == 400, f"Expected 400 but got {response.status_code}. Response: {response.text}"
+    assert "Exponent must be" in response.json()["detail"], f"Unexpected error message: {response.text}"
+
+def test_create_calculation_power_zero_to_the_zero(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "ZeroPower",
+        "email": f"calc.zeropow{uuid4()}@example.com",
+        "username": f"calc_zeropow_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+    access_token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "power",
+        "inputs": [0, 0],
+        "user_id": "ignored"
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    assert response.status_code == 201, f"Power calculation creation failed: {response.text}"
+    data = response.json()
+    # 0 ^ 0 is defined as 1 (same as Python and JavaScript)
+    assert "result" in data and data["result"] == 1, f"Expected result 1, got {data.get('result')}"
+
+def test_create_calculation_unsupported_type(base_url: str):
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "Unsupported",
+        "email": f"calc.unsupported{uuid4()}@example.com",
+        "username": f"calc_unsupp_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+    token_data = register_and_login(base_url, user_data)
+    access_token = token_data["access_token"]
+    headers = {"Authorization": f"Bearer {access_token}"}
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "square_root",  # not one of the allowed operations
+        "inputs": [25, 2],
+        "user_id": "ignored"
+    }
+    response = requests.post(url, json=payload, headers=headers)
+    assert response.status_code == 422, f"Expected 422 but got {response.status_code}. Response: {response.text}"
+
+def test_create_calculation_requires_login(base_url: str):
+    url = f"{base_url}/calculations"
+    payload = {
+        "type": "power",
+        "inputs": [2, 3],
+        "user_id": "ignored"
+    }
+    # No Authorization header
+    response = requests.post(url, json=payload)
+    assert response.status_code == 401, f"Expected 401 but got {response.status_code}. Response: {response.text}"
 # ---------------------------------------------------------------------------
 # Direct Model Tests for Calculation Operations
 # ---------------------------------------------------------------------------
@@ -321,6 +480,27 @@ def test_model_division():
         calc_zero = Calculation.create("division", dummy_user_id, [100, 0])
         calc_zero.get_result()
 
+def test_model_power():
+    dummy_user_id = uuid4()
+    calc = Calculation.create("power", dummy_user_id, [2, 3])
+    result = calc.get_result()
+    assert result == 8, f"Power result incorrect: expected 8, got {result}"
+
+    # Test an oversized exponent error
+    with pytest.raises(ValueError):
+        calc_big = Calculation.create("power", dummy_user_id, [2, 5000])
+        calc_big.get_result()    
+
+def test_model_modulus():
+    dummy_user_id = uuid4()
+    calc = Calculation.create("modulus", dummy_user_id, [17, 5])
+    result = calc.get_result()
+    assert result == 2, f"Modulus result incorrect: expected 2, got {result}"
+    
+    # Test modulus by zero error
+    with pytest.raises(ValueError):
+        calc_zero = Calculation.create("modulus", dummy_user_id, [17, 0])
+        calc_zero.get_result()
 
 # ---------------------------------------------------------------------------
 # BREAD UI Tests (Playwright): positive and negative scenarios
@@ -450,6 +630,10 @@ def test_browse_lists_existing_calculations(page: Page, base_url, user):
         ("addition", "10.5, 3, 2", "15.5"),
         ("subtraction", "-4, -6", "2"),
         ("division", "0, 5", "0"),  # a zero *numerator* is valid
+        ("power", "2, 10", "1024"),
+        ("power", "2, 3, 2", "64"),     # left to right: (2^3)^2
+        ("modulus", "10, 3", "1"),
+        ("modulus", "17, 5, 3", "2"),   # left to right: (17 % 5) % 3
     ],
 )
 def test_add_calculation_shows_correct_result(logged_in: Page, calc_type, inputs, expected_result):
@@ -516,6 +700,24 @@ def test_edit_calculation_updates_result_and_persists(page: Page, base_url, user
     expect(row_for(page, "5, 6")).to_contain_text("30")
     expect(row_for(page, "2, 3")).to_have_count(0)
 
+#---- Edit: live preview ------------------------------------------------------
+def test_edit_power_calculation_updates_preview_and_result(page: Page, base_url, user):
+    token = login_api(base_url, user)
+    created = create_calculation_api(base_url, token, "power", [2, 3])
+    ui_login(page, base_url, user)
+
+    page.goto(f"{base_url}/dashboard/edit/{created['id']}")
+    expect(page.locator("#editCard")).to_be_visible()
+
+    # The live preview uses the same left-to-right rule as the server.
+    page.fill("#calcInputs", "3, 3")
+    expect(page.locator("#previewResult")).to_contain_text("27")
+
+    page.click("#editCalculationForm button[type=submit]")
+
+    page.wait_for_url(VIEW_URL)
+    expect(page.locator("#calcDetails .text-3xl")).to_have_text("27")
+    assert get_calculation_api(base_url, token, created["id"]).json()["result"] == 27
 
 # ---- Delete -----------------------------------------------------------------
 def test_delete_calculation_from_dashboard(page: Page, base_url, user):
@@ -581,6 +783,9 @@ def test_delete_calculation_from_view_page(page: Page, base_url, user):
         ("multiplication", "5abc, 3", "not a valid number"),
         ("division", "10, 0", "Division by zero"),
         ("division", "10, 2, 0", "Division by zero"),
+        ("modulus", "10, 0", "Modulus by zero"),
+        ("power", "2, 5000", "Exponent must be"),   # rejected by the server, shown in the red alert
+        ("power", "0, -1", "negative power"),       # rejected by the server, shown in the red alert
     ],
 )
 def test_add_form_rejects_invalid_input(logged_in: Page, calc_type, inputs, expected_message):
@@ -599,7 +804,9 @@ def test_add_form_rejects_invalid_input(logged_in: Page, calc_type, inputs, expe
         ("addition", [1, 2], "7", "at least two"),
         ("addition", [1, 2], "5abc, 2", "not a valid number"),
         ("division", [10, 2], "10, 0", "Division by zero"),
-    ],
+        ("modulus", [10, 3], "10, 0", "Modulus by zero"),
+        ("power", [2, 3], "2, 5000", "Exponent must be"),
+        ("power", [2, 3], "0, -1", "negative"),    ],
 )
 def test_edit_form_rejects_invalid_input(
     page: Page, base_url, user, calc_type, original, bad_input, expected_message
