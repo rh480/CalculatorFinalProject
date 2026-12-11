@@ -36,6 +36,8 @@ class CalculationType(str, Enum):
     SUBTRACTION = "subtraction"
     MULTIPLICATION = "multiplication"
     DIVISION = "division"
+    POWER = "power"
+    MODULUS = "modulus"
 
 class CalculationBase(BaseModel):
     """
@@ -49,7 +51,7 @@ class CalculationBase(BaseModel):
     """
     type: CalculationType = Field(
         ...,  # The ... means this field is required
-        description="Type of calculation (addition, subtraction, multiplication, division)",
+        description="Type of calculation (addition, subtraction, multiplication, division, power, modulus)",
         example="addition"
     )
     inputs: List[float] = Field(
@@ -126,10 +128,16 @@ class CalculationBase(BaseModel):
         """
         if len(self.inputs) < 2:
             raise ValueError("At least two numbers are required for calculation")
+
         if self.type == CalculationType.DIVISION:
             # Prevent division by zero (skip the first value as numerator)
             if any(x == 0 for x in self.inputs[1:]):
                 raise ValueError("Cannot divide by zero")
+
+        if self.type == CalculationType.MODULUS:
+            # Prevent modulus by zero (skip the first value as dividend)
+            if any(x == 0 for x in self.inputs[1:]):
+                raise ValueError("Cannot take modulus by zero")
         return self
 
     model_config = ConfigDict(
@@ -140,7 +148,9 @@ class CalculationBase(BaseModel):
         json_schema_extra={
             "examples": [
                 {"type": "addition", "inputs": [10.5, 3, 2]},
-                {"type": "division", "inputs": [100, 2]}
+                {"type": "division", "inputs": [100, 2]},
+                {"type": "power", "inputs": [2, 3]},
+                {"type": "modulus", "inputs": [17, 5]}
             ]
         }
     )
