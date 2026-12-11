@@ -7,6 +7,8 @@ from app.models.calculation import (
     Subtraction,
     Multiplication,
     Division,
+    Power,
+    Modulus,
 )
 
 # Helper function to create a dummy user_id for testing.
@@ -59,6 +61,113 @@ def test_division_by_zero():
     division = Division(user_id=dummy_user_id(), inputs=inputs)
     with pytest.raises(ValueError, match="Cannot divide by zero."):
         division.get_result()
+
+def test_power_get_result():
+    """
+    Test that Power.get_result returns the correct power.
+    """
+    inputs = [2, 10]
+    power = Power(user_id=dummy_user_id(), inputs=inputs)
+    # Expected: 2 ^ 10 = 1024
+    result = power.get_result()
+    assert result == 1024, f"Expected 1024, got {result}"
+
+def test_power_applies_left_to_right():
+    """
+    Test that Power with more than two numbers works left to right.
+    """
+    power = Power(user_id=dummy_user_id(), inputs=[2, 3, 2])
+    # Expected: (2 ^ 3) ^ 2 = 64
+    assert power.get_result() == 64
+
+def test_power_with_negative_exponent():
+    """
+    Test that Power handles a negative exponent.
+    """
+    power = Power(user_id=dummy_user_id(), inputs=[2, -1])
+    assert power.get_result() == 0.5
+
+def test_power_zero_to_negative_power():
+    """
+    Test that Power.get_result raises ValueError for 0 raised to a negative power.
+    """
+    power = Power(user_id=dummy_user_id(), inputs=[0, -1])
+    with pytest.raises(ValueError, match="negative power"):
+        power.get_result()
+
+def test_power_exponent_too_large():
+    """
+    Test that Power.get_result raises ValueError when the exponent is over the safety limit.
+    """
+    power = Power(user_id=dummy_user_id(), inputs=[2, 5000])
+    with pytest.raises(ValueError, match="Exponent must be"):
+        power.get_result()
+
+def test_modulus_get_result():
+    """
+    Test that Modulus.get_result returns the correct remainder.
+    """
+    modulus = Modulus(user_id=dummy_user_id(), inputs=[10, 3])
+    # Expected: 10 % 3 = 1
+    assert modulus.get_result() == 1
+
+def test_modulus_applies_left_to_right():
+    """
+    Test that Modulus with more than two numbers works left to right.
+    """
+    modulus = Modulus(user_id=dummy_user_id(), inputs=[17, 5, 3])
+    # Expected: (17 % 5) % 3 = 2
+    assert modulus.get_result() == 2
+
+def test_modulus_by_zero():
+    """
+    Test that Modulus.get_result raises ValueError when taking the modulus by zero.
+    """
+    modulus = Modulus(user_id=dummy_user_id(), inputs=[10, 0])
+    with pytest.raises(ValueError, match="Cannot take modulus by zero"):
+        modulus.get_result()
+
+def test_calculation_factory_power():
+    """
+    Test the Calculation.create factory method for power.
+    """
+    calc = Calculation.create(
+        calculation_type='power',
+        user_id=dummy_user_id(),
+        inputs=[3, 2],
+    )
+    # Expected: 3 ^ 2 = 9
+    assert isinstance(calc, Power), "Factory did not return a Power instance."
+    assert calc.get_result() == 9, "Incorrect power result."
+
+def test_calculation_factory_modulus():
+    """
+    Test the Calculation.create factory method for modulus.
+    """
+    calc = Calculation.create(
+        calculation_type='modulus',
+        user_id=dummy_user_id(),
+        inputs=[10, 4],
+    )
+    # Expected: 10 % 4 = 2
+    assert isinstance(calc, Modulus), "Factory did not return a Modulus instance."
+    assert calc.get_result() == 2, "Incorrect modulus result."
+
+def test_invalid_inputs_for_power():
+    """
+    Test that providing fewer than two numbers to Power.get_result raises a ValueError.
+    """
+    power = Power(user_id=dummy_user_id(), inputs=[2])
+    with pytest.raises(ValueError, match="Inputs must be a list with at least two numbers."):
+        power.get_result()
+
+def test_invalid_inputs_for_modulus():
+    """
+    Test that providing non-list inputs to Modulus.get_result raises a ValueError.
+    """
+    modulus = Modulus(user_id=dummy_user_id(), inputs="not-a-list")
+    with pytest.raises(ValueError, match="Inputs must be a list of numbers."):
+        modulus.get_result()
 
 def test_calculation_factory_addition():
     """
@@ -122,7 +231,7 @@ def test_calculation_factory_invalid_type():
     """
     with pytest.raises(ValueError, match="Unsupported calculation type"):
         Calculation.create(
-            calculation_type='modulus',  # unsupported type
+            calculation_type='square_root',  # unsupported type ('modulus' is now supported)
             user_id=dummy_user_id(),
             inputs=[10, 3],
         )

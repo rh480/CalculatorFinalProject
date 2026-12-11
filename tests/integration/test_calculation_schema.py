@@ -67,6 +67,29 @@ def test_calculation_create_unsupported_type():
     # Check that the error message indicates the value is not permitted.
     assert "one of" in error_message or "not a valid" in error_message
 
+@pytest.mark.parametrize("calc_type, inputs", [("power", [2, 10]), ("modulus", [17, 5])])
+def test_calculation_create_power_and_modulus_valid(calc_type, inputs):
+    """Test that the power and modulus types are accepted."""
+    calc = CalculationCreate(type=calc_type, inputs=inputs, user_id=uuid4())
+    assert calc.type == calc_type
+    assert calc.inputs == inputs
+
+def test_calculation_create_modulus_by_zero():
+    """Test CalculationCreate fails when modulus has a zero divisor."""
+    data = {
+        "type": "modulus",
+        "inputs": [10, 0],
+        "user_id": uuid4()
+    }
+    with pytest.raises(ValidationError) as exc_info:
+        CalculationCreate(**data)
+    assert "modulus by zero" in str(exc_info.value).lower()
+
+def test_calculation_create_modulus_zero_numerator_is_valid():
+    """Test that a zero *numerator* is fine for modulus (only divisors are checked)."""
+    calc = CalculationCreate(type="modulus", inputs=[0, 5], user_id=uuid4())
+    assert calc.inputs == [0, 5]
+
 def test_calculation_update_valid():
     """Test a valid partial update with CalculationUpdate."""
     data = {
