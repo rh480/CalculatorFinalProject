@@ -2,7 +2,7 @@
 
 import pytest  # Import the pytest framework for writing and running tests
 from typing import Union  # Import Union for type hinting multiple possible types
-from app.operations import add, subtract, multiply, divide  # Import the calculator functions from the operations module
+from app.operations import add, subtract, multiply, divide, power, modulus  # Import the calculator functions from the operations module
 
 # Define a type alias for numbers that can be either int or float
 Number = Union[int, float]
@@ -232,3 +232,55 @@ def test_divide_by_zero() -> None:
     # Assert that the exception message contains the expected error message
     assert "Cannot divide by zero!" in str(excinfo.value), \
         f"Expected error message 'Cannot divide by zero!', but got '{excinfo.value}'"
+
+# ---------------------------------------------------------------------------
+# power
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (2, 10, 1024),     # whole numbers
+        (2, -1, 0.5),      # negative exponent
+        (9, 0.5, 3),       # fractional exponent (square root)
+        (5, 0, 1),         # anything to the power 0
+        (-2, 3, -8),       # negative base, odd exponent
+        (-2, 2, 4),        # negative base, even exponent
+    ],
+)
+def test_power(a, b, expected):
+    assert power(a, b) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "a, b, message",
+    [
+        (0, -1, "negative power"),         # 1 / 0
+        (-8, 1 / 3, "not a real number"),  # would be a complex number
+        (2, 5000, "Exponent must be"),     # exponent over the safety limit
+        (10, 1000, "too large"),           # overflows a float
+    ],
+)
+def test_power_errors(a, b, message):
+    with pytest.raises(ValueError, match=message):
+        power(a, b)
+
+
+# ---------------------------------------------------------------------------
+# modulus
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (10, 3, 1),
+        (5.5, 2, 1.5),
+        (-7, 3, 2),     # Python rule: the result takes the sign of the divisor
+        (0, 5, 0),
+    ],
+)
+def test_modulus(a, b, expected):
+    assert modulus(a, b) == pytest.approx(expected)
+
+
+def test_modulus_by_zero_raises():
+    with pytest.raises(ValueError, match="modulus by zero"):
+        modulus(5, 0)
