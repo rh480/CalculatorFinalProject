@@ -1,5 +1,7 @@
 import pytest
 import uuid
+from fastapi.testclient import TestClient
+from app.main import app
 
 from app.models.calculation import (
     Calculation,
@@ -259,3 +261,98 @@ def test_invalid_inputs_for_division():
     division = Division(user_id=dummy_user_id(), inputs=[10])
     with pytest.raises(ValueError, match="Inputs must be a list with at least two numbers."):
         division.get_result()
+
+# ---------------------------------------------------------------------------
+# Route tests (run in-process with TestClient so coverage includes app/main.py)
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def register_and_get_headers(client):
+    """Register a fresh user, log in, and return the Authorization headers."""
+    suffix = uuid.uuid4().hex[:10]
+    user = {
+        "first_name": "Route", "last_name": "Tester",
+        "email": f"route_{suffix}@example.com", "username": f"route_{suffix}",
+        "password": "SecurePass123!", "confirm_password": "SecurePass123!",
+    }
+    assert client.post("/auth/register", json=user).status_code == 201
+    login = client.post("/auth/login", json={"username": user["username"], "password": user["password"]})
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+@pytest.mark.parametrize(
+    "calc_type, inputs, expected",
+    [
+        ("power", [2, 10], 1024),
+        ("power", [2, 3, 2], 64),      # left to right: (2^3)^2
+        ("power", [0, 0], 1),          # 0 ^ 0 is defined as 1
+        ("modulus", [10, 3], 1),
+        ("modulus", [17, 5, 3], 2),    # left to right: (17 % 5) % 3
+    ],
+)
+def test_route_create_power_and_modulus(client, calc_type, inputs, expected):
+    headers = register_and_get_headers(client)
+    response = client.post("/calculations", json={"type": calc_type, "inputs": inputs}, headers=headers)
+
+    assert response.status_code == 201
+    assert response.json()["type"] == calc_type
+    assert response.json()["result"] == pytest.approx(expected)
+
+
+def test_route_modulus_by_zero_is_rejected(client):
+    headers = register_and_get_headers(client)
+    response = client.post("/calculations", json={"type": "modulus", "inputs": [5, 0]}, headers=headers)
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "inputs, message",
+    [
+        ([2, 5000], "Exponent must be"),
+        ([0, -1], "negative power"),
+        ([0, 2, -1], "negative power"),   # the problem appears midway through the chain
+    ],
+)
+def test_route_invalid_power_inputs_return_400(client, inputs, message):
+    headers = register_and_get_headers(client)
+    response = client.post("/calculations", json={"type": "power", "inputs": inputs}, headers=headers)
+
+    assert response.status_code == 400
+    assert message in response.json()["detail"]
+
+
+def test_route_requires_login(client):
+    response = client.post("/calculations", json={"type": "power", "inputs": [2, 3]})
+    assert response.status_code == 401
+
+
+def test_route_edit_recomputes_and_rejects_invalid_edit(client):
+    headers = register_and_get_headers(client)
+    created = client.post("/calculations", json={"type": "power", "inputs": [2, 3]}, headers=headers).json()
+    calc_url = f"/calculations/{created['id']}"
+
+    # a valid edit recomputes the result
+    response = client.put(calc_url, json={"inputs": [3, 3]}, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["result"] == pytest.approx(27)
+
+    # an invalid edit is a 400 and leaves the saved calculation unchanged
+    response = client.put(calc_url, json={"inputs": [2, 5000]}, headers=headers)
+    assert response.status_code == 400
+    unchanged = client.get(calc_url, headers=headers).json()
+    assert unchanged["inputs"] == [3, 3]
+    assert unchanged["result"] == pytest.approx(27)
+
+
+def test_route_user_cannot_read_or_edit_another_users_calculation(client):
+    owner_headers = register_and_get_headers(client)
+    other_headers = register_and_get_headers(client)
+    created = client.post("/calculations", json={"type": "power", "inputs": [2, 3]}, headers=owner_headers).json()
+    calc_url = f"/calculations/{created['id']}"
+
+    assert client.get(calc_url, headers=other_headers).status_code == 404
+    assert client.put(calc_url, json={"inputs": [9, 9]}, headers=other_headers).status_code == 404
+    assert client.delete(calc_url, headers=other_headers).status_code == 404
