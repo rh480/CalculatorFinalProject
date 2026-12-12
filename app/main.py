@@ -162,6 +162,32 @@ def edit_calculation_page(request: Request, calc_id: str):
     """
     return templates.TemplateResponse(request, "edit_calculation.html", {"calc_id": calc_id})
 
+def invalid_credentials() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid username or password",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def get_owned_calculation(
+    calc_id: str,
+    current_user = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+) -> Calculation:
+    """Load a calculation that belongs to the logged-in user, or raise 400/404."""
+    try:
+        calc_uuid = UUID(calc_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
+
+    calculation = db.query(Calculation).filter(
+        Calculation.id == calc_uuid,
+        Calculation.user_id == current_user.id
+    ).first()
+    if not calculation:
+        raise HTTPException(status_code=404, detail="Calculation not found.")
+    return calculation
 
 # ------------------------------------------------------------------------------
 # Health Endpoint
@@ -185,7 +211,7 @@ def register(user_create: UserCreate, db: Session = Depends(get_db)):
     """
     Create a new user account.
     """
-    user_data = user_create.dict(exclude={"confirm_password"})
+    user_data = user_create.model_dump(exclude={"confirm_password"})
     try:
         user = User.register(db, user_data)
         db.commit()
@@ -207,11 +233,7 @@ def login_json(user_login: UserLogin, db: Session = Depends(get_db)):
     """
     auth_result = User.authenticate(db, user_login.username, user_login.password)
     if auth_result is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise invalid_credentials()
 
     user = auth_result["user"]
     db.commit()  # commit the last_login update
@@ -245,11 +267,7 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
     """
     auth_result = User.authenticate(db, form_data.username, form_data.password)
     if auth_result is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise invalid_credentials()
 
     return {
         "access_token": auth_result["access_token"],
@@ -312,52 +330,23 @@ def list_calculations(
 
 # Read / Retrieve a Specific Calculation by ID
 @app.get("/calculations/{calc_id}", response_model=CalculationResponse, tags=["calculations"])
-def get_calculation(
-    calc_id: str,
-    current_user = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
-):
+def get_calculation(calculation: Calculation = Depends(get_owned_calculation)):
     """
     Retrieve a single calculation by its UUID, if it belongs to the current user.
     """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
-    if not calculation:
-        raise HTTPException(status_code=404, detail="Calculation not found.")
-
     return calculation
 
 
 # Edit / Update a Calculation
 @app.put("/calculations/{calc_id}", response_model=CalculationResponse, tags=["calculations"])
 def update_calculation(
-    calc_id: str,
     calculation_update: CalculationUpdate,
-    current_user = Depends(get_current_active_user),
+    calculation: Calculation = Depends(get_owned_calculation),
     db: Session = Depends(get_db)
 ):
     """
     Update the inputs (and thus the result) of a specific calculation.
     """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
-    if not calculation:
-        raise HTTPException(status_code=404, detail="Calculation not found.")
-
     if calculation_update.inputs is not None:
         try:
             calculation.inputs = calculation_update.inputs
@@ -376,25 +365,12 @@ def update_calculation(
 # Delete a Calculation
 @app.delete("/calculations/{calc_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["calculations"])
 def delete_calculation(
-    calc_id: str,
-    current_user = Depends(get_current_active_user),
+    calculation: Calculation = Depends(get_owned_calculation),
     db: Session = Depends(get_db)
 ):
     """
     Delete a calculation by its UUID, if it belongs to the current user.
     """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
-    if not calculation:
-        raise HTTPException(status_code=404, detail="Calculation not found.")
-
     db.delete(calculation)
     db.commit()
     return None
