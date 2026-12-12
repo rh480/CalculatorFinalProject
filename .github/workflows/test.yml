@@ -99,8 +99,8 @@ jobs:
         with:
           push: true
           tags: |
-            rh48/601_module14:latest
-            rh48/601_module14:${{ github.sha }}
+            rh48/601_finalproject:latest
+            rh48/601_finalproject:${{ github.sha }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=rh48/601_module14:cache
+          cache-from: type=registry,ref=rh48/601_finalproject:cache
           cache-to: type=inline,mode=max
