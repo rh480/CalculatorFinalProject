@@ -279,17 +279,6 @@ def test_create_calculation_modulus(base_url: str):
     # Expected result (left to right): (17 % 5) % 3 = 2
     assert "result" in data and data["result"] == 2, f"Expected result 2, got {data.get('result')}"
 
-def test_create_calculation_modulus_by_zero(base_url: str):
-    user_data = {
-        "first_name": "Calc",
-        "last_name": "ZeroMod",
-        "email": f"calc.modzero{uuid4()}@example.com",
-        "username": f"calc_modzero_{uuid4()}",
-        "password": "SecurePass123!",
-        "confirm_password": "SecurePass123!"
-    }
-    token_data = register_and_login(base_url, user_data)
-
 def test_list_get_update_delete_calculation(base_url: str):
     user_data = {
         "first_name": "Calc",
@@ -649,21 +638,37 @@ def test_add_calculation_shows_correct_result(logged_in: Page, calc_type, inputs
 
 
 # ---- Read -------------------------------------------------------------------
-def test_read_calculation_details_page(page: Page, base_url, user):
+@pytest.mark.parametrize(
+    "calc_type, inputs, symbol, result",
+    [
+        ("addition", [1, 2, 3], "+", "6"),
+        ("subtraction", [10, 3, 2], "-", "5"),
+        ("multiplication", [2, 3, 4], "×", "24"),
+        ("division", [100, 2, 5], "÷", "10"),
+        ("power", [2, 10], "^", "1024"),
+        ("modulus", [10, 3], "mod", "1"),
+    ],
+)
+def test_read_calculation_details_page(page: Page, base_url, user, calc_type, inputs, symbol, result):
     token = login_api(base_url, user)
-    created = create_calculation_api(base_url, token, "subtraction", [10, 3, 2])
+    created = create_calculation_api(base_url, token, calc_type, inputs)
     ui_login(page, base_url, user)
 
-    row_for(page, "10, 3, 2").get_by_role("link", name="View").click()
+    inputs_text = ", ".join(str(i) for i in inputs)
+    row_for(page, inputs_text).get_by_role("link", name="View").click()
 
     page.wait_for_url(VIEW_URL)
     expect(page.locator("#calculationCard")).to_be_visible()
     details = page.locator("#calcDetails")
-    expect(details.locator(".text-3xl")).to_have_text("5")
-    expect(details).to_contain_text("subtraction", ignore_case=True)
-    expect(details).to_contain_text("10, 3, 2")
+    expect(details.locator(".text-3xl")).to_have_text(result)
+    expect(details).to_contain_text(calc_type, ignore_case=True)
+    expect(details).to_contain_text(inputs_text)
     expect(details).to_contain_text(created["id"])
 
+    # The visual breakdown uses the right operator, never the "?" fallback
+    visual = page.locator("#calculationVisual")
+    expect(visual).to_contain_text(symbol)
+    expect(visual).not_to_contain_text("?")
 
 # ---- Edit -------------------------------------------------------------------
 def test_edit_calculation_updates_result_and_persists(page: Page, base_url, user):
