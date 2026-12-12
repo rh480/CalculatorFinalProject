@@ -307,8 +307,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         result = inputs.reduce((a, b, i) => i === 0 ? a : a / b, inputs[0]);
         break;
-      default:
-        return 'Unknown operation';
       case 'power':
         result = inputs.reduce((a, b, i) => i === 0 ? a : Math.pow(a, b), inputs[0]);
         if (!Number.isFinite(result)) {
@@ -322,6 +320,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         // ((a % b) + b) % b gives the same sign rule as Python's %
         result = inputs.reduce((a, b, i) => i === 0 ? a : ((a % b) + b) % b, inputs[0]);
         break;
+      default:
+        return 'Unknown operation';
     }
     
     // Format the result nicely
