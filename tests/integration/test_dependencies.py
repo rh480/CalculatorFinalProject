@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch
 from fastapi import HTTPException, status
-from app.auth.dependencies import get_current_user, get_current_active_user
+from app.auth.dependencies import get_current_user, get_current_active_user, get_current_db_user
 from app.schemas.user import UserResponse
 from app.models.user import User
 from uuid import uuid4
@@ -103,3 +103,41 @@ def test_get_current_active_user_inactive(mock_verify_token):
 
     assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
     assert exc_info.value.detail == "Inactive user"
+
+# Test get_current_db_user with an existing active user
+def test_get_current_db_user_returns_database_user(db_session, fake_user_data):
+    fake_user_data['password'] = "TestPass123"
+    user = User.register(db_session, fake_user_data)
+    db_session.commit()
+    db_session.refresh(user)
+
+    result = get_current_db_user(
+        current_user=UserResponse.model_validate(user), db=db_session
+    )
+
+    assert result.id == user.id
+    assert result.username == user.username
+
+# Test get_current_db_user when the user no longer exists in the database
+def test_get_current_db_user_missing_user(db_session):
+    with pytest.raises(HTTPException) as exc_info:
+        get_current_db_user(
+            current_user=UserResponse(**sample_user_data), db=db_session
+        )
+
+    assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+
+# Test get_current_db_user when the user was deactivated after the token was issued
+def test_get_current_db_user_inactive_user(db_session, fake_user_data):
+    fake_user_data['password'] = "TestPass123"
+    user = User.register(db_session, fake_user_data)
+    db_session.commit()
+    db_session.refresh(user)
+    token_user = UserResponse.model_validate(user)
+    user.is_active = False
+    db_session.commit()
+
+    with pytest.raises(HTTPException) as exc_info:
+        get_current_db_user(current_user=token_user, db=db_session)
+
+    assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
