@@ -1,0 +1,441 @@
+{% extends "layout.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<!-- Error/Success Alerts -->
+<div 
+  id="errorAlert" 
+  class="hidden bg-red-100 border border-red-500 text-red-800 
+         px-4 py-3 rounded-md mb-4 transition-all duration-300"
+>
+  <div class="flex items-center">
+    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+      <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+    </svg>
+    <span id="errorMessage" class="block sm:inline"></span>
+  </div>
+</div>
+<div 
+  id="successAlert" 
+  class="hidden bg-green-100 border border-green-500 text-green-800 
+         px-4 py-3 rounded-md mb-4 transition-all duration-300"
+>
+  <div class="flex items-center">
+    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+    </svg>
+    <span id="successMessage" class="block sm:inline"></span>
+  </div>
+</div>
+
+<!-- Profile Information Card -->
+<div 
+  class="bg-white shadow-lg rounded-lg mb-6 p-6 
+         transition-all duration-300 hover:shadow-xl border border-gray-100"
+>
+  <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+    <svg class="w-5 h-5 mr-2 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+    </svg>
+    Profile Information
+  </h2>
+  <form id="profileForm" class="space-y-5" novalidate>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- First Name -->
+      <div>
+        <label for="profileFirstName" class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+        <input 
+          type="text" 
+          id="profileFirstName" 
+          name="first_name" 
+          maxlength="50"
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        />
+      </div>
+      <!-- Last Name -->
+      <div>
+        <label for="profileLastName" class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+        <input 
+          type="text" 
+          id="profileLastName" 
+          name="last_name" 
+          maxlength="50"
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        />
+      </div>
+      <!-- Username -->
+      <div>
+        <label for="profileUsername" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+        <input 
+          type="text" 
+          id="profileUsername" 
+          name="username" 
+          maxlength="50"
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        />
+      </div>
+      <!-- Email -->
+      <div>
+        <label for="profileEmail" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+        <input 
+          type="email" 
+          id="profileEmail" 
+          name="email" 
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        />
+      </div>
+    </div>
+    <button 
+      type="submit"
+      id="profileSaveBtn"
+      class="bg-blue-700 text-white px-6 py-2 rounded-md hover:bg-blue-800 transition-colors duration-200
+             focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center"
+    >
+      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      Save Changes
+    </button>
+  </form>
+</div>
+
+<!-- Change Password Card -->
+<div 
+  class="bg-white shadow-lg rounded-lg mb-6 p-6 
+         transition-all duration-300 hover:shadow-xl border border-gray-100"
+>
+  <h2 class="text-xl font-bold mb-1 text-gray-800 flex items-center">
+    <svg class="w-5 h-5 mr-2 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+    </svg>
+    Change Password
+  </h2>
+  <p class="text-sm text-gray-600 mb-4">
+    At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a special character.
+    You will be asked to log in again afterwards.
+  </p>
+  <form id="passwordForm" class="space-y-5" novalidate>
+    <!-- Current Password -->
+    <div>
+      <label for="currentPassword" class="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+      <input 
+        type="password" 
+        id="currentPassword" 
+        name="current_password" 
+        autocomplete="current-password"
+        class="block w-full rounded-md border-gray-300 shadow-sm 
+               focus:border-blue-500 focus:ring-blue-500 py-2"
+      />
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- New Password -->
+      <div>
+        <label for="newPassword" class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+        <input 
+          type="password" 
+          id="newPassword" 
+          name="new_password" 
+          autocomplete="new-password"
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        />
+      </div>
+      <!-- Confirm New Password -->
+      <div>
+        <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+        <input 
+          type="password" 
+          id="confirmNewPassword" 
+          name="confirm_new_password" 
+          autocomplete="new-password"
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        />
+      </div>
+    </div>
+    <button 
+      type="submit"
+      id="passwordSaveBtn"
+      class="bg-blue-700 text-white px-6 py-2 rounded-md hover:bg-blue-800 transition-colors duration-200
+             focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center"
+    >
+      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      Change Password
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Check if user is logged in
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    window.location.href = '/login';
+    return;
+  }
+
+  const profileForm = document.getElementById('profileForm');
+  const passwordForm = document.getElementById('passwordForm');
+  const profileFields = {
+    first_name: document.getElementById('profileFirstName'),
+    last_name: document.getElementById('profileLastName'),
+    username: document.getElementById('profileUsername'),
+    email: document.getElementById('profileEmail')
+  };
+
+  // The profile as last returned by the API (used to send only the changed fields)
+  let currentProfile = null;
+
+  // Alert helper functions
+  function showError(msg) {
+    const errorAlert = document.getElementById('errorAlert');
+    const errorMessage = document.getElementById('errorMessage');
+    errorMessage.textContent = msg;
+    errorAlert.classList.remove('hidden');
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+      errorAlert.classList.add('opacity-0');
+      setTimeout(() => {
+        errorAlert.classList.add('hidden');
+        errorAlert.classList.remove('opacity-0');
+      }, 300);
+    }, 5000);
+    
+    // Scroll to the error message if not visible
+    errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  
+  function showSuccess(msg) {
+    const successAlert = document.getElementById('successAlert');
+    const successMessage = document.getElementById('successMessage');
+    successMessage.textContent = msg;
+    successAlert.classList.remove('hidden');
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+      successAlert.classList.add('opacity-0');
+      setTimeout(() => {
+        successAlert.classList.add('hidden');
+        successAlert.classList.remove('opacity-0');
+      }, 300);
+    }, 5000);
+    
+    // Scroll to the success message if not visible
+    successAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Turn an API error body into a readable message.
+  // FastAPI sends {"detail": "text"} for errors we raise and {"detail": [{"msg": ...}]} for validation errors.
+  function getErrorMessage(errorData, fallback) {
+    if (!errorData || !errorData.detail) return fallback;
+    if (typeof errorData.detail === 'string') return errorData.detail;
+    if (Array.isArray(errorData.detail)) {
+      return errorData.detail
+        .map(d => String(d.msg || '').replace(/^Value error, /, ''))
+        .filter(Boolean)
+        .join('. ') || fallback;
+    }
+    return fallback;
+  }
+
+  // Put a profile into the form fields
+  function fillProfileForm(profile) {
+    currentProfile = profile;
+    Object.keys(profileFields).forEach(key => {
+      profileFields[key].value = profile[key];
+    });
+  }
+
+  // Load the profile from the API
+  async function loadProfile() {
+    try {
+      const response = await fetch('/users/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.clear();
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error('Failed to load profile');
+      }
+      
+      fillProfileForm(await response.json());
+    } catch (error) {
+      showError(error.message || 'Error loading profile');
+    }
+  }
+
+  // Handle form submission for the profile
+  profileForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentProfile) return;
+
+    const values = {};
+    Object.keys(profileFields).forEach(key => {
+      values[key] = profileFields[key].value.trim();
+    });
+
+    // Client-side validation (the server validates again)
+    let validationError = null;
+    if (!values.first_name || !values.last_name) {
+      validationError = 'First name and last name are required';
+    } else if (values.username.length < 3 || values.username.length > 50) {
+      validationError = 'Username must be between 3 and 50 characters';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+      validationError = 'Please enter a valid email address';
+    }
+
+    // Only send the fields that changed
+    const changes = {};
+    Object.keys(values).forEach(key => {
+      if (values[key] !== currentProfile[key]) changes[key] = values[key];
+    });
+    if (!validationError && Object.keys(changes).length === 0) {
+      validationError = 'No changes to save';
+    }
+
+    if (validationError) {
+      showError(validationError);
+      return;
+    }
+
+    // Show loading state in the button
+    const saveButton = document.getElementById('profileSaveBtn');
+    const originalButtonContent = saveButton.innerHTML;
+    saveButton.disabled = true;
+    saveButton.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Saving...';
+
+    try {
+      const response = await fetch('/users/me', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(changes)
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.clear();
+          window.location.href = '/login';
+          return;
+        }
+        
+        const errorData = await response.json();
+        throw new Error(getErrorMessage(errorData, 'Failed to update profile'));
+      }
+      
+      const updatedProfile = await response.json();
+      fillProfileForm(updatedProfile);
+
+      // Keep the greeting in the navigation bar in sync with a new username
+      localStorage.setItem('username', updatedProfile.username);
+      const layoutWelcome = document.getElementById('layoutUserWelcome');
+      if (layoutWelcome) layoutWelcome.textContent = `Welcome, ${updatedProfile.username}!`;
+
+      showSuccess('Profile updated successfully');
+    } catch (error) {
+      showError(error.message || 'Error updating profile');
+    } finally {
+      // Restore button state
+      saveButton.disabled = false;
+      saveButton.innerHTML = originalButtonContent;
+    }
+  });
+
+  // Password rules: each entry is [test, message]
+  const PASSWORD_RULES = [
+    [p => p.length >= 8, 'Password must be at least 8 characters long'],
+    [p => /[A-Z]/.test(p), 'Password must contain at least one uppercase letter'],
+    [p => /[a-z]/.test(p), 'Password must contain at least one lowercase letter'],
+    [p => /\d/.test(p), 'Password must contain at least one digit'],
+    [p => /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(p), 'Password must contain at least one special character']
+  ];
+
+  // Handle form submission for the password change
+  passwordForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const currentPassword = document.getElementById('currentPassword').value;
+    const newPassword = document.getElementById('newPassword').value;
+    const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+
+    // Client-side validation (the server validates again)
+    let validationError = null;
+    const failedRule = PASSWORD_RULES.find(([passes]) => !passes(newPassword));
+    if (!currentPassword) {
+      validationError = 'Please enter your current password';
+    } else if (failedRule) {
+      validationError = failedRule[1];
+    } else if (newPassword !== confirmNewPassword) {
+      validationError = 'New password and confirmation do not match';
+    } else if (newPassword === currentPassword) {
+      validationError = 'New password must be different from current password';
+    }
+
+    if (validationError) {
+      showError(validationError);
+      return;
+    }
+
+    // Show loading state in the button
+    const passwordButton = document.getElementById('passwordSaveBtn');
+    const originalButtonContent = passwordButton.innerHTML;
+    passwordButton.disabled = true;
+    passwordButton.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Changing...';
+
+    try {
+      const response = await fetch('/users/me/password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_new_password: confirmNewPassword
+        })
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.clear();
+          window.location.href = '/login';
+          return;
+        }
+        
+        const errorData = await response.json();
+        throw new Error(getErrorMessage(errorData, 'Failed to change password'));
+      }
+
+      // The password changed, so end this session and log in again with the new one
+      localStorage.clear();
+      window.location.href = '/login?password_changed=1';
+    } catch (error) {
+      showError(error.message || 'Error changing password');
+      
+      // Restore button state
+      passwordButton.disabled = false;
+      passwordButton.innerHTML = originalButtonContent;
+    }
+  });
+
+  // Initial load
+  loadProfile();
+});
+</script>
+{% endblock %}
