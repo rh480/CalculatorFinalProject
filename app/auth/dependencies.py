@@ -4,6 +4,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from app.schemas.user import UserResponse
 from app.models.user import User
+from sqlalchemy.orm import Session
+from app.database import get_db
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
 
@@ -79,3 +81,23 @@ def get_current_active_user(
             detail="Inactive user"
         )
     return current_user
+
+def get_current_db_user(
+    current_user: UserResponse = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+) -> User:
+    """
+    Load the real User row for the logged-in caller.
+
+    get_current_user() only decodes the JWT, so the profile it returns holds
+    placeholder values. Routes that read or change the user's own record
+    (profile, password) need the actual database row.
+    """
+    user = db.query(User).filter(User.id == current_user.id).first()
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return user
