@@ -212,6 +212,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    // Notice shown after a password change (the profile page redirects here)
+    if (new URLSearchParams(window.location.search).has('password_changed')) {
+        showSuccess('Password changed successfully. Please log in with your new password.');
+    }
+
     // Load remembered username if exists
     if (localStorage.getItem('remember_login') === 'true') {
         const rememberedUsername = localStorage.getItem('remembered_username');
