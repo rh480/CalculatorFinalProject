@@ -19,7 +19,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from sqlalchemy import Column, String, Boolean, DateTime, or_
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, Session
 from app.core.config import get_settings
 from app.database import Base
 from app.models.calculation import Calculation
@@ -160,6 +160,59 @@ class User(Base):
         from app.auth.jwt import get_password_hash
         return get_password_hash(password)
 
+    def change_password(self, current_password: str, new_password: str) -> None:
+        """
+        Change the user's password after checking the current one.
+
+        Args:
+            current_password: The user's existing password
+            new_password: The password to switch to
+
+        Raises:
+            ValueError: If the current password is wrong or the new password
+                is the same as the current one
+        """
+        if not self.verify_password(current_password):
+            raise ValueError("Current password is incorrect")
+        if self.verify_password(new_password):
+            raise ValueError("New password must be different from current password")
+        self.update(password=self.hash_password(new_password))
+
+    def update_profile(self, db: Session, changes: dict) -> "User":
+        """
+        Update the user's name, username and/or email.
+
+        Only first_name, last_name, username and email can be changed here;
+        any other key is ignored, and so is any value that is None.
+
+        Args:
+            db: Database session used to check for duplicates
+            changes: Dictionary of field names and their new values
+
+        Returns:
+            User: The updated user
+
+        Raises:
+            ValueError: If the username or email belongs to another user
+        """
+        allowed_fields = ("first_name", "last_name", "username", "email")
+        changes = {
+            field: value
+            for field, value in changes.items()
+            if field in allowed_fields and value is not None
+        }
+
+        for field in ("username", "email"):
+            if field in changes: 
+                taken = db.query(User).filter(
+                    getattr(User, field) == changes[field],
+                    User.id != self.id
+                ).first()
+                if taken:
+                    raise ValueError(f"{field.capitalize()} is already in use")
+
+        return self.update(**changes)
+    
     @classmethod
     def register(cls, db, user_data: dict):
         """
