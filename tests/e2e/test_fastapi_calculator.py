@@ -916,3 +916,140 @@ def test_missing_or_malformed_calculation_shows_error_state(
 ):
     logged_in.goto(f"{base_url}/dashboard/{page_path}/{calc_id}")
     expect(logged_in.locator("#errorState")).to_be_visible()
+
+# ===========================================================================
+# PROFILE AND PASSWORD CHANGE (login -> profile -> update -> change password -> re-login)
+# ===========================================================================
+PROFILE_URL = re.compile(r".*/profile$")
+LOGIN_PAGE_URL = re.compile(r".*/login(\?.*)?$")   # also matches /login?password_changed=1
+NEW_PASSWORD = "BrandNewPass456!"
+
+
+def submit_login(page: Page, username: str, password: str) -> None:
+    '''Fill in and submit the login form (the page must already be on /login).'''
+    page.fill("#username", username)
+    page.fill("#password", password)
+    page.click("#loginForm button[type=submit]")
+
+
+def change_password_ui(page: Page, current: str, new: str, confirm: str | None = None) -> None:
+    '''Fill in and submit the "Change Password" form on the profile page.'''
+    page.fill("#currentPassword", current)
+    page.fill("#newPassword", new)
+    page.fill("#confirmNewPassword", confirm if confirm is not None else new)
+    page.click("#passwordSaveBtn")
+
+
+@pytest.fixture
+def on_profile_page(page: Page, base_url, user) -> Page:
+    '''A browser page that is logged in and sitting on the profile page.'''
+    ui_login(page, base_url, user)
+    page.click("#profileLink")
+    page.wait_for_url(PROFILE_URL)
+    expect(page.locator("#profileUsername")).to_have_value(user["username"])
+    return page
+
+
+# ---- Positive: the whole flow -----------------------------------------------
+def test_login_update_profile_change_password_and_relogin(page: Page, base_url, user):
+    old_password = user["password"]
+
+    # 1. Log in and open the profile page from the navigation link
+    ui_login(page, base_url, user)
+    page.click("#profileLink")
+    page.wait_for_url(PROFILE_URL)
+    expect(page.locator("#profileFirstName")).to_have_value("E2E")
+    expect(page.locator("#profileEmail")).to_have_value(user["email"])
+
+    # 2. Update the profile and see the change reflected and persisted
+    new_username = f"renamed_{uuid4().hex[:8]}"
+    page.fill("#profileFirstName", "Updated")
+    page.fill("#profileUsername", new_username)
+    page.click("#profileSaveBtn")
+    expect(page.locator("#successMessage")).to_contain_text("Profile updated")
+    expect(page.locator("#layoutUserWelcome")).to_contain_text(new_username)
+
+    page.reload()
+    expect(page.locator("#profileFirstName")).to_have_value("Updated")
+    expect(page.locator("#profileUsername")).to_have_value(new_username)
+
+    # 3. Change the password: we are sent back to the login page with a notice
+    change_password_ui(page, old_password, NEW_PASSWORD)
+    page.wait_for_url(LOGIN_PAGE_URL)
+    expect(page.locator("#successMessage")).to_contain_text("Password changed")
+
+    # 4. The old password no longer works
+    submit_login(page, new_username, old_password)
+    expect(page.locator("#errorMessage")).to_contain_text("Invalid username or password")
+
+    # 5. The new password does
+    submit_login(page, new_username, NEW_PASSWORD)
+    page.wait_for_url(DASHBOARD_URL)
+    expect(page.locator("#layoutUserWelcome")).to_contain_text(new_username)
+
+
+# ---- Negative: password form ------------------------------------------------
+def test_password_confirmation_mismatch_is_rejected(on_profile_page: Page, user):
+    change_password_ui(on_profile_page, user["password"], NEW_PASSWORD, confirm="Different789!")
+
+    expect(on_profile_page.locator("#errorMessage")).to_contain_text("do not match")
+    expect(on_profile_page).to_have_url(PROFILE_URL)
+
+
+@pytest.mark.parametrize(
+    "new_password, expected_message",
+    [
+        ("Sh0rt!", "at least 8 characters"),
+        ("alllowercase1!", "uppercase"),
+        ("NoDigitsHere!", "digit"),
+        ("NoSpecial1234", "special character"),
+        ("SecurePass123!", "must be different"),   # same as the user's current password
+    ],
+)
+def test_weak_or_unchanged_new_password_is_rejected(on_profile_page: Page, user, new_password, expected_message):
+    change_password_ui(on_profile_page, user["password"], new_password)
+
+    expect(on_profile_page.locator("#errorMessage")).to_contain_text(expected_message)
+    expect(on_profile_page).to_have_url(PROFILE_URL)
+
+
+def test_wrong_current_password_is_rejected_by_the_server(on_profile_page: Page, base_url, user):
+    change_password_ui(on_profile_page, "WrongPass123!", NEW_PASSWORD)
+
+    expect(on_profile_page.locator("#errorMessage")).to_contain_text("Current password is incorrect")
+    expect(on_profile_page).to_have_url(PROFILE_URL)
+
+    # Nothing changed: the original password still logs in
+    assert login_api(base_url, user)
+
+
+# ---- Negative: profile form -------------------------------------------------
+def test_username_taken_by_another_user_is_rejected(on_profile_page: Page, base_url):
+    other = create_user(base_url)
+
+    on_profile_page.fill("#profileUsername", other["username"])
+    on_profile_page.click("#profileSaveBtn")
+
+    expect(on_profile_page.locator("#errorMessage")).to_contain_text("Username is already in use")
+
+
+def test_email_taken_by_another_user_is_rejected(on_profile_page: Page, base_url):
+    other = create_user(base_url)
+
+    on_profile_page.fill("#profileEmail", other["email"])
+    on_profile_page.click("#profileSaveBtn")
+
+    expect(on_profile_page.locator("#errorMessage")).to_contain_text("Email is already in use")
+
+
+def test_invalid_email_is_rejected_before_sending(on_profile_page: Page):
+    on_profile_page.fill("#profileEmail", "not-an-email")
+    on_profile_page.click("#profileSaveBtn")
+
+    expect(on_profile_page.locator("#errorMessage")).to_contain_text("valid email")
+
+
+# ---- Negative: access control -----------------------------------------------
+def test_profile_page_redirects_to_login_when_logged_out(page: Page, base_url):
+    page.goto(f"{base_url}/profile")
+    page.wait_for_url(LOGIN_PAGE_URL)
