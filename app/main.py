@@ -29,16 +29,17 @@ from fastapi.templating import Jinja2Templates  # For HTML templates
 
 from httpcore import request
 from sqlalchemy.orm import Session  # SQLAlchemy database session
+from sqlalchemy.exc import IntegrityError
 
 import uvicorn  # ASGI server for running FastAPI apps
 
 # Application imports
-from app.auth.dependencies import get_current_active_user  # Authentication dependency
+from app.auth.dependencies import get_current_active_user, get_current_db_user  # Authentication dependencies
 from app.models.calculation import Calculation  # Database model for calculations
 from app.models.user import User  # Database model for users
 from app.schemas.calculation import CalculationBase, CalculationResponse, CalculationUpdate  # API request/response schemas
 from app.schemas.token import TokenResponse  # API token schema
-from app.schemas.user import UserCreate, UserResponse, UserLogin  # User schemas
+from app.schemas.user import UserCreate, UserResponse, UserLogin, UserUpdate, PasswordUpdate  # User schemas
 from app.database import Base, get_db, engine  # Database connection
 
 
@@ -127,6 +128,22 @@ def dashboard_page(request: Request):
     JavaScript in this page calls the API endpoints to fetch and display data.
     """
     return templates.TemplateResponse(request, "dashboard.html")
+
+@app.get("/profile", response_class=HTMLResponse, tags=["web"])
+def profile_page(request: Request):
+    """
+    Serve the user profile page.
+
+    Lets a logged-in user edit their name, username and email,
+    and change their password.
+
+    Args:
+        request: The FastAPI request object
+
+    Returns:
+        HTMLResponse: Rendered profile.html template
+    """
+    return templates.TemplateResponse(request, "profile.html")
 
 @app.get("/dashboard/view/{calc_id}", response_class=HTMLResponse, tags=["web"])
 def view_calculation_page(request: Request, calc_id: str):
@@ -274,6 +291,67 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
         "token_type": "bearer"
     }
 
+# ------------------------------------------------------------------------------
+# User profile Endpoints (Read, Update, Change Password)
+# ------------------------------------------------------------------------------
+@app.get("/users/me", response_model=UserResponse, tags=["users"])
+def read_profile(current_user: User = Depends(get_current_db_user)):
+    """Return the logged-in user's profile."""
+    return current_user
+
+
+@app.patch("/users/me", response_model=UserResponse, tags=["users"])
+def update_profile(
+    profile_update: UserUpdate,
+    current_user: User = Depends(get_current_db_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Update first name, last name, username and/or email.
+
+    Only the fields that are sent are changed. A username or email that
+    belongs to someone else is rejected with 409 Conflict.
+    """
+    changes = profile_update.model_dump(exclude_unset=True)
+    try:
+        current_user.update_profile(db, changes)
+        db.commit()
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    except IntegrityError:
+        # Two requests raced for the same username/email; the database constraint caught it
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username or email is already in use",
+        )
+    db.refresh(current_user)
+    return current_user
+
+
+@app.post("/users/me/password", status_code=status.HTTP_204_NO_CONTENT, tags=["users"])
+def change_password(
+    password_update: PasswordUpdate,
+    current_user: User = Depends(get_current_db_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Change the logged-in user's password.
+
+    Requires the current password. The new password is validated (strength,
+    confirmation, must differ) by the PasswordUpdate schema and stored hashed.
+    """
+    try:
+        current_user.change_password(
+            password_update.current_password,
+            password_update.new_password,
+        )
+        db.commit()
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return None
 
 # ------------------------------------------------------------------------------
 # Calculations Endpoints (BREAD)
