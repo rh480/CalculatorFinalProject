@@ -5,6 +5,29 @@ from uuid import UUID
 from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field, ConfigDict, model_validator
 
+# Characters that count as "special" in a password
+SPECIAL_CHARACTERS = "!@#$%^&*()_+-=[]{}|;:,.<>?"
+
+
+def check_password_strength(password: str) -> str:
+    """
+    Raise ValueError unless the password meets the strength rules:
+    at least 8 characters, with an uppercase letter, a lowercase letter,
+    a digit and a special character.
+    """
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters long")
+    if not any(char.isupper() for char in password):
+        raise ValueError("Password must contain at least one uppercase letter")
+    if not any(char.islower() for char in password):
+        raise ValueError("Password must contain at least one lowercase letter")
+    if not any(char.isdigit() for char in password):
+        raise ValueError("Password must contain at least one digit")
+    if not any(char in SPECIAL_CHARACTERS for char in password):
+        raise ValueError("Password must contain at least one special character")
+    return password
+
+
 class UserBase(BaseModel):
     """Base user schema with common fields"""
     first_name: str = Field(
@@ -57,17 +80,7 @@ class UserCreate(UserBase):
     @model_validator(mode='after')
     def validate_password_strength(self) -> "UserCreate":
         """Validate password strength requirements"""
-        password = self.password
-        if len(password) < 8:
-            raise ValueError("Password must be at least 8 characters long")
-        if not any(char.isupper() for char in password):
-            raise ValueError("Password must contain at least one uppercase letter")
-        if not any(char.islower() for char in password):
-            raise ValueError("Password must contain at least one lowercase letter")
-        if not any(char.isdigit() for char in password):
-            raise ValueError("Password must contain at least one digit")
-        if not any(char in "!@#$%^&*()_+-=[]{}|;:,.<>?" for char in password):
-            raise ValueError("Password must contain at least one special character")
+        check_password_strength(self.password)
         return self
 
     model_config = ConfigDict(
@@ -185,6 +198,12 @@ class PasswordUpdate(BaseModel):
             raise ValueError("New password and confirmation do not match")
         if self.current_password == self.new_password:
             raise ValueError("New password must be different from current password")
+        return self
+
+    @model_validator(mode='after')
+    def validate_new_password_strength(self) -> "PasswordUpdate":
+        """Validate that the new password meets strength requirements"""
+        check_password_strength(self.new_password)
         return self
 
     model_config = ConfigDict(
