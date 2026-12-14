@@ -2,11 +2,18 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
+<!-- Greeting -->
+<div class="mb-6">
+  <h1 id="dashboardGreeting" class="text-2xl font-bold text-gray-800"></h1>
+  <p class="text-sm text-gray-600 mt-1">
+    Pick a calculation type, enter your numbers, and your history appears below.
+  </p>
+</div>
 <!-- Error/Success Alerts -->
 <div 
   id="errorAlert" 
   class="hidden bg-red-100 border border-red-500 text-red-800 
-         px-4 py-3 rounded-md mb-4 transition-all duration-300"
+         px-4 py-3 rounded-lg mb-4 transition-all duration-300"
 >
   <div class="flex items-center">
     <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
@@ -18,7 +25,7 @@
 <div 
   id="successAlert" 
   class="hidden bg-green-100 border border-green-500 text-green-800 
-         px-4 py-3 rounded-md mb-4 transition-all duration-300"
+         px-4 py-3 rounded-lg mb-4 transition-all duration-300"
 >
   <div class="flex items-center">
     <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
@@ -28,13 +35,29 @@
   </div>
 </div>
 
+<!-- Usage Summary -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white shadow-md rounded-xl p-5 border border-brand-100">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total calculations</p>
+    <p id="statTotal" class="text-2xl font-bold text-brand-700 mt-1">0</p>
+  </div>
+  <div class="bg-white shadow-md rounded-xl p-5 border border-brand-100">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Most used</p>
+    <div id="statMostUsed" class="mt-2 text-gray-400">—</div>
+  </div>
+  <div class="bg-white shadow-md rounded-xl p-5 border border-brand-100">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">By type</p>
+    <div id="statTypes" class="mt-2 flex flex-wrap gap-2 text-gray-400">—</div>
+  </div>
+</div>
+
 <!-- New Calculation Card -->
 <div 
-  class="bg-white shadow-lg rounded-lg mb-6 p-6 
-         transition-all duration-300 hover:shadow-xl border border-gray-100"
+  class="bg-white shadow-md rounded-xl mb-6 p-6 
+         transition-all duration-300 hover:shadow-xl border border-brand-100"
 >
   <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
-    <svg class="w-5 h-5 mr-2 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg class="w-5 h-5 mr-2 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
     </svg>
     New Calculation
@@ -47,8 +70,8 @@
         <select 
           id="calcType" 
           name="type" 
-          class="block w-full rounded-md border-gray-300 shadow-sm 
-                 focus:border-blue-500 focus:ring-blue-500 py-2"
+          class="block w-full rounded-lg border-gray-300 shadow-sm 
+                 focus:border-brand-500 focus:ring-brand-500 py-2"
         >
           <option value="addition">Addition</option>
           <option value="subtraction">Subtraction</option>
@@ -68,18 +91,18 @@
           id="calcInputs" 
           name="inputs" 
           placeholder="e.g. 5, 10, 15"
-          class="block w-full rounded-md border-gray-300 shadow-sm 
-                 focus:border-blue-500 focus:ring-blue-500 py-2"
+          class="block w-full rounded-lg border-gray-300 shadow-sm 
+                 focus:border-brand-500 focus:ring-brand-500 py-2"
         />
       </div>
     </div>
     <div class="pt-2">
       <button 
         type="submit" 
-        class="bg-blue-700 text-white px-6 py-2 
-              rounded-md hover:bg-blue-800 transition-colors duration-200
+        class="bg-brand-700 text-white px-6 py-2 
+              rounded-lg hover:bg-brand-800 transition-colors duration-200
               focus:outline-none focus:ring-2 focus:ring-offset-2 
-              focus:ring-blue-500 font-medium flex items-center"
+              focus:ring-brand-500 font-medium flex items-center"
       >
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
@@ -92,18 +115,18 @@
 
 <!-- Calculations History Card -->
 <div 
-  class="bg-white shadow-lg rounded-lg p-6 transition-all duration-300
-         hover:shadow-xl border border-gray-100"
+  class="bg-white shadow-md rounded-xl p-6 transition-all duration-300
+         hover:shadow-xl border border-brand-100"
 >
   <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
-    <svg class="w-5 h-5 mr-2 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg class="w-5 h-5 mr-2 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
     </svg>
     Calculation History
   </h2>
   <div class="overflow-x-auto rounded-lg border border-gray-200">
     <table class="min-w-full table-auto">
-      <thead class="bg-gray-50">
+      <thead class="bg-brand-50">
         <tr>
           <th 
             class="px-6 py-3 text-left text-xs font-semibold 
@@ -145,7 +168,7 @@
         <tr id="loadingRow">
           <td colspan="5" class="px-6 py-10 text-center text-gray-500">
             <div class="flex justify-center items-center">
-              <svg class="animate-spin h-5 w-5 mr-3 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <svg class="animate-spin h-5 w-5 mr-3 text-brand-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
@@ -176,19 +199,58 @@ document.addEventListener('DOMContentLoaded', function() {
   const layoutWelcome = document.getElementById('layoutUserWelcome');
   if (layoutWelcome) layoutWelcome.textContent = `Welcome, ${username}!`;
 
-  // Attach logout logic
-  const layoutLogoutBtn = document.getElementById('layoutLogoutBtn');
-  if (layoutLogoutBtn) {
-    layoutLogoutBtn.addEventListener('click', () => {
-      if (confirm('Are you sure you want to logout?')) {
-        localStorage.clear();
-        window.location.href = '/login';
-      }
-    });
+  // Greeting based on the time of day
+  function greetingFor(date) {
+    const hour = date.getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
   }
+  document.getElementById('dashboardGreeting').textContent =
+    `${greetingFor(new Date())}, ${username}!`;
 
   // Operations the API accepts
   const VALID_TYPES = ['addition', 'subtraction', 'multiplication', 'division', 'power', 'modulus'];
+
+  // Badge colors for each calculation type
+  const TYPE_STYLES = {
+    addition: 'bg-green-100 text-green-800',
+    subtraction: 'bg-orange-100 text-orange-800',
+    multiplication: 'bg-sky-100 text-sky-800',
+    division: 'bg-rose-100 text-rose-800',
+    power: 'bg-brand-100 text-brand-700',
+    modulus: 'bg-teal-100 text-teal-800'
+  };
+
+  // Build a colored badge for a calculation type
+  function typeBadge(type) {
+    const style = TYPE_STYLES[type] || 'bg-gray-100 text-gray-800';
+    return `<span class="px-2 py-1 rounded-full text-xs font-medium capitalize ${style}">${type}</span>`;
+  }
+
+  // Fill in the usage summary cards from the loaded calculations
+  function renderStats(calculations) {
+    const counts = {};
+    calculations.forEach(calc => {
+      counts[calc.type] = (counts[calc.type] || 0) + 1;
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+    document.getElementById('statTotal').textContent = calculations.length;
+
+    const mostUsed = document.getElementById('statMostUsed');
+    const byType = document.getElementById('statTypes');
+    if (sorted.length === 0) {
+      mostUsed.textContent = '—';
+      byType.textContent = '—';
+      return;
+    }
+    mostUsed.innerHTML =
+      `${typeBadge(sorted[0][0])} <span class="text-sm text-gray-500 ml-1">${sorted[0][1]} time${sorted[0][1] === 1 ? '' : 's'}</span>`;
+    byType.innerHTML = sorted
+      .map(([type, count]) => `<span>${typeBadge(type)} <span class="text-xs text-gray-500">×${count}</span></span>`)
+      .join('');
+  }
 
   // Strictly parse "1, 2.5, -3" into numbers. Unlike parseFloat, this rejects entries such
   // as "5abc" or "abc" instead of silently dropping/truncating them.
@@ -264,17 +326,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const calculations = await response.json();
       tableBody.innerHTML = '';
+      renderStats(calculations);
 
       if (calculations.length === 0) {
         const noDataRow = document.createElement('tr');
         noDataRow.innerHTML = `
           <td colspan="5" class="px-6 py-10 text-center">
             <div class="flex flex-col items-center justify-center text-gray-500">
-              <svg class="w-12 h-12 mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-12 h-12 mb-3 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
               </svg>
               <p class="text-lg font-medium">No calculations found</p>
-              <p class="text-sm mt-1">Create your first calculation above!</p>
+              <p class="text-sm mt-1">Create your first calculation above! Try a power or modulus!</p>
             </div>
           </td>
         `;
@@ -284,7 +347,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
       calculations.forEach(calc => {
         const row = document.createElement('tr');
-        row.classList.add('hover:bg-gray-50', 'transition-colors');
+        row.classList.add('hover:bg-brand-50', 'transition-colors');
         
         // Format the date nicely
         const calcDate = new Date(calc.created_at);
@@ -294,7 +357,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         row.innerHTML = `
           <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
-            <span class="font-medium capitalize">${calc.type}</span>
+            ${typeBadge(calc.type)}
           </td>
           <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
             ${calc.inputs.join(', ')}
@@ -312,7 +375,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="flex space-x-3">
               <a 
                 href="/dashboard/view/${calc.id}"
-                class="text-blue-700 hover:text-blue-800 font-medium flex items-center"
+                class="text-brand-700 hover:text-brand-800 font-medium flex items-center"
               >
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -403,7 +466,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
               </svg>
               <p class="text-lg font-medium">Failed to load calculations</p>
-              <button id="retryButton" class="mt-3 bg-blue-700 text-white px-4 py-2 rounded">
+              <button id="retryButton" class="mt-3 bg-brand-700 text-white px-4 py-2 rounded">
                 Retry
               </button>
             </div>
@@ -499,9 +562,9 @@ document.addEventListener('DOMContentLoaded', function() {
       setTimeout(() => {
         const tableBody = document.getElementById('calculationsTable');
         if (tableBody.firstChild) {
-          tableBody.firstChild.classList.add('bg-blue-50');
+          tableBody.firstChild.classList.add('bg-brand-50');
           setTimeout(() => {
-            tableBody.firstChild.classList.remove('bg-blue-50');
+            tableBody.firstChild.classList.remove('bg-brand-50');
           }, 2000);
         }
       }, 500);

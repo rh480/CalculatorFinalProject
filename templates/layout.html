@@ -5,12 +5,37 @@
   <title>{% block title %}Calculations App{% endblock %}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="A powerful app for performing and storing calculations">
-  <meta name="theme-color" content="#1d4ed8">
+  <meta name="theme-color" content="#8C77CF">
   
   <!-- Favicon -->
   <link rel="icon" href="{{ url_for('static', path='img/favicon.ico') }}" type="image/x-icon">
   <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
   <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+
+  <!-- Runs before the page is drawn so the right buttons show immediately -->
+  <script>
+    try {
+      if (localStorage.getItem('access_token')) {
+        document.documentElement.classList.add('logged-in');
+      }
+    } catch (e) {}
+  </script>
+
+  <!-- Brand color palette (500 is the main color) -->
+  <style type="text/tailwindcss">
+    @theme {
+      --color-brand-50:  #F5F4FB;
+      --color-brand-100: #ECE8F7;
+      --color-brand-200: #D9D2EF;
+      --color-brand-300: #BDB2E0;
+      --color-brand-400: #A08FD6;
+      --color-brand-500: #8C77CF;
+      --color-brand-600: #7660BE;
+      --color-brand-700: #6650B0;
+      --color-brand-800: #5B46A5;
+      --color-brand-900: #3F2C7C;
+    }
+  </style>
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
@@ -32,19 +57,25 @@
       display: flex;
       flex-direction: column;
       min-height: 100vh;
-      background-color: var(--bg-color, #f8fafc);
+      background-color: var(--bg-color, #F5F4FB);
       margin: 0;
       padding: 0;
     }
     .flex-grow {
       flex-grow: 1;
     }
+
+    /* Elements for logged-in users or for guests only */
+    .auth-only { display: none; }
+    html.logged-in .auth-only { display: flex; }
+    .guest-only { display: none; }
+    html:not(.logged-in) .guest-only { display: flex; }
   </style>
 </head>
 
-<body class="bg-gray-100 text-gray-800 flex flex-col min-h-screen">
+<body class="bg-brand-50 text-gray-800 flex flex-col min-h-screen">
   <!-- Header -->
-  <header class="bg-blue-700 shadow-md">
+  <header class="bg-gradient-to-r from-brand-600 to-brand-500 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-16">
         <!-- Brand / Logo -->
@@ -58,14 +89,29 @@
           </a>
         </div>
   
-        <!-- Right side: user greeting & logout -->
+        <!-- Right side: login/register or user greeting & logout -->
         <div class="flex items-center space-x-4">
+          <!-- Login / Register links (shown only when logged out) -->
+          <div id="authLinks" class="guest-only items-center space-x-3">
+            <a href="{{ url_for('login_page') }}"
+               class="text-sm font-medium text-white hover:underline">
+              Login
+            </a>
+            <a href="{{ url_for('register_page') }}"
+               class="px-4 py-2 rounded-lg text-sm font-medium text-brand-700 bg-white hover:bg-brand-50 
+                      transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 
+                      focus:ring-white focus:ring-offset-brand-600">
+              Register
+            </a>
+          </div>
+
+          <!-- Shown only when logged in -->
           <span id="layoutUserWelcome" class="text-sm font-medium text-white hidden md:block"></span>
-          <a id="profileLink" href="/profile" class="hidden text-sm font-medium text-white hover:underline">My Profile</a>
+          <a id="profileLink" href="/profile" class="auth-only text-sm font-medium text-white hover:underline">My Profile</a>
           <button
             id="layoutLogoutBtn"
-            class="px-4 py-2 rounded-md text-white bg-red-600 hover:bg-red-700 transition-colors duration-200 
-                  font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 flex items-center"
+            class="auth-only px-4 py-2 rounded-lg text-brand-700 bg-white hover:bg-brand-50 transition-colors duration-200 
+                  font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white focus:ring-offset-brand-600 items-center"
           >
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
@@ -83,22 +129,22 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-gray-800 text-gray-300 py-6">
+  <footer class="bg-brand-100 text-brand-900 py-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row justify-between items-center">
         <div class="mb-4 md:mb-0">
-          <p class="text-sm">&copy; 2025 Calculations App. All rights reserved.</p>
+          <p class="text-sm">&copy; 2026 Calculations App. All rights reserved.</p>
         </div>
         <div class="flex space-x-6">
-          <a href="#" class="text-gray-300 hover:text-white transition-colors duration-200">
+          <a href="#" class="text-brand-700 hover:text-brand-900 transition-colors duration-200">
             <span class="sr-only">Privacy Policy</span>
             <span class="text-sm">Privacy Policy</span>
           </a>
-          <a href="#" class="text-gray-300 hover:text-white transition-colors duration-200">
+          <a href="#" class="text-brand-700 hover:text-brand-900 transition-colors duration-200">
             <span class="sr-only">Terms of Service</span>
             <span class="text-sm">Terms of Service</span>
           </a>
-          <a href="#" class="text-gray-300 hover:text-white transition-colors duration-200">
+          <a href="#" class="text-brand-700 hover:text-brand-900 transition-colors duration-200">
             <span class="sr-only">Help Center</span>
             <span class="text-sm">Help Center</span>
           </a>
@@ -113,14 +159,13 @@
   <!-- Global Scripts -->
   <script>
   document.addEventListener('DOMContentLoaded', function() {
+    const token = localStorage.getItem('access_token');
+
     // Brand link adjustment based on auth status
     const brandLink = document.getElementById('brandLink');
-    if (brandLink) {
-      const token = localStorage.getItem('access_token');
+    if (brandLink && token) {
       // If user is logged in, set the brand link to /dashboard
-      if (token) {
-        brandLink.href = '/dashboard';
-      }
+      brandLink.href = '/dashboard';
     }
 
     // Set user welcome message if logged in
@@ -135,43 +180,27 @@
       }
     }
 
-    // Show the "My Profile" link only when logged in
-    const profileLink = document.getElementById('profileLink');
-    if (profileLink && localStorage.getItem('access_token')) {
-      profileLink.classList.remove('hidden');
-    }
-
-    // Logout button logic
+    // Logout button logic (the button itself is only visible when logged in)
     const logoutBtn = document.getElementById('layoutLogoutBtn');
-    if (logoutBtn) {
-      // Only show logout button if user is logged in
-      const token = localStorage.getItem('access_token');
-      if (!token) {
-        logoutBtn.classList.add('hidden');
-      } else {
-        logoutBtn.classList.remove('hidden');
-        
-        // Attach logout handler
-        logoutBtn.addEventListener('click', function() {
-          if (confirm('Are you sure you want to logout?')) {
-            // Show logout in progress
-            const originalContent = logoutBtn.innerHTML;
-            logoutBtn.innerHTML = '<svg class="animate-spin h-4 w-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Logging out...';
-            logoutBtn.disabled = true;
-            
-            // Clear local storage
-            localStorage.clear();
-            
-            // Show toast notification
-            showToast('Logged out successfully', 'success');
-            
-            // Redirect after a short delay
-            setTimeout(() => {
-              window.location.href = '/login';
-            }, 500);
-          }
-        });
-      }
+    if (logoutBtn && token) {
+      logoutBtn.addEventListener('click', function() {
+        if (confirm('Are you sure you want to logout?')) {
+          // Show logout in progress
+          logoutBtn.innerHTML = '<svg class="animate-spin h-4 w-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Logging out...';
+          logoutBtn.disabled = true;
+
+          // Clear local storage
+          localStorage.clear();
+
+          // Show toast notification
+          showToast('Logged out successfully', 'success');
+
+          // Redirect after a short delay
+          setTimeout(() => {
+            window.location.href = '/login';
+          }, 500);
+        }
+      });
     }
 
     // Toast notification system
@@ -194,7 +223,7 @@
           icon = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>';
           break;
         default:
-          bgColor = 'bg-blue-500';
+          bgColor = 'bg-brand-500';
           icon = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
       }
 
